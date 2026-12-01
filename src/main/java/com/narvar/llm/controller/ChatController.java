@@ -1,9 +1,8 @@
-package com.narvar.controller;
+package com.narvar.llm.controller;
 
-import com.narvar.dto.ChatMessage;
-import com.narvar.dto.ChatRequest;
-import com.narvar.service.ConversationService;
-import com.narvar.service.GroqService;
+import com.narvar.llm.dto.ChatRequest;
+import com.narvar.llm.service.ConversationService;
+import com.narvar.llm.service.GroqService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,7 +17,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@RequestMapping("/api/chat")
+@RequestMapping("/api/llm/chat")
 public class ChatController {
 
     @Autowired

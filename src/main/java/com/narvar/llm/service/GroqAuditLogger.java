@@ -1,4 +1,4 @@
-package com.narvar.service;
+package com.narvar.llm.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,8 +28,7 @@ public class GroqAuditLogger {
         this.logPath = Paths.get(logFile);
     }
 
-    public synchronized void logExchange(String requestJson, String responseJson,
-                                         String responseStatus) {
+    public synchronized void logExchange(String requestJson, String responseJson, String responseStatus) {
         StringBuilder entry = new StringBuilder();
         entry.append("\n===== GROQ EXCHANGE ")
                 .append(ZonedDateTime.now())

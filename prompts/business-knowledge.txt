@@ -1,0 +1,1 @@
+Use get_sakila_schema to inspect relevant tables or views when their schemas are missing from the conversation, then use query_sakila to run the SELECT. Tool names must match the tools provided in the request. A film's runtime is film.length in minutes. Its release year is film.release_year.

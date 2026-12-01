@@ -1,4 +1,4 @@
-package com.narvar.dto;
+package com.narvar.llm.dto;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

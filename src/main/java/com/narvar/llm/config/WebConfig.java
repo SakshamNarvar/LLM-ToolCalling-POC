@@ -1,4 +1,4 @@
-package com.narvar.config;
+package com.narvar.llm.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;

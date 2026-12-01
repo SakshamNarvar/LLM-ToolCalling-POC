@@ -1,4 +1,4 @@
-package com.narvar.service;
+package com.narvar.llm.service;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -25,6 +25,10 @@ public class SakilaSchemaService {
         while (matcher.find()) {
             definitions.put(matcher.group(1), matcher.group());
         }
+        Matcher viewMatcher = Pattern.compile("(?m)^CREATE VIEW `([^`]+)` AS .*$").matcher(schema);
+        while (viewMatcher.find()) {
+            definitions.put(viewMatcher.group(1), viewMatcher.group());
+        }
         if (definitions.isEmpty()) {
             throw new IllegalStateException("No Sakila table definitions found in sakila-schema.sql");
         }
@@ -34,7 +38,7 @@ public class SakilaSchemaService {
         if (!(tableNames instanceof List) || ((List<?>) tableNames).isEmpty()) {
             return "Error: Provide a non-empty array of table names in tables.";
         }
-        StringBuilder result = new StringBuilder("Sakila schema snapshot from Dump20261121.sql:\n");
+        StringBuilder result = new StringBuilder("Sakila table and view schema snapshot from sakila_schema.sql:\n");
         for (Object value : (List<?>) tableNames) {
             if (!(value instanceof String) || !definitions.containsKey(value)) {
                 result.append("Unknown table: ").append(value).append("\n");

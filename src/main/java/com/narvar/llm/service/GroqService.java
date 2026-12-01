@@ -1,16 +1,20 @@
-package com.narvar.service;
+package com.narvar.llm.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
@@ -34,16 +38,21 @@ public class GroqService {
     }
 
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final String TOOL_GUIDANCE =
+            "Use only the tools listed in this request, with their exact names. "
+                    + "Use query_sakila with its sql argument to run a Sakila SELECT.";
 
     // Main method
     public String askGroq(List<Map<String, Object>> conversationHistory) {
 
         try {
-            // Maximum tool-calling rounds
+            boolean retriedToolCall = false;
+            boolean retryingToolCall = false;
+            // A rejected generation may be retried once without consuming a tool round.
             for (int round = 0; round < 5; round++) {
                 log.info("Sending conversation to Groq, round {}", round + 1);
 
-                Map<String, Object> body = createRequestBody(conversationHistory);
+                Map<String, Object> body = createRequestBody(conversationHistory, retryingToolCall);
                 String requestJson = objectMapper.writeValueAsString(body);
 
                 HttpHeaders headers = new HttpHeaders();
@@ -62,6 +71,13 @@ public class GroqService {
                     auditLogger.logExchange(requestJson,
                             e.getResponseBodyAsString(),
                             String.valueOf(e.getRawStatusCode()));
+                    if (!retriedToolCall && isToolValidationFailure(e)) {
+                        retriedToolCall = true;
+                        retryingToolCall = true;
+                        log.warn("Groq rejected a generated tool call. Retrying round {} once.", round + 1);
+                        round--;
+                        continue;
+                    }
                     throw e;
                 } catch (RestClientException e) {
                     auditLogger.logExchange(requestJson,
@@ -70,6 +86,7 @@ public class GroqService {
                     throw e;
                 }
 
+                retryingToolCall = false;
                 String responseJson = response.getBody();
                 auditLogger.logExchange(requestJson, responseJson,
                         String.valueOf(response.getStatusCodeValue()));
@@ -127,11 +144,12 @@ public class GroqService {
 
         } catch (HttpStatusCodeException e) {
 
-            System.err.println("Groq HTTP Status: "
-                    + e.getRawStatusCode());
-
-            System.err.println("Groq Error: "
-                    + e.getResponseBodyAsString());
+            if (isToolValidationFailure(e)) {
+                log.warn("Groq tool call validation failed after retry. See the audit log for details.");
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Groq could not generate a valid tool call.");
+            }
+            log.warn("Groq returned HTTP {}. See the audit log for details.", e.getRawStatusCode());
 
             throw new RuntimeException("Groq API Error", e);
 
@@ -144,17 +162,31 @@ public class GroqService {
         }
     }
 
+    private boolean isToolValidationFailure(HttpStatusCodeException error) {
+        if (error.getRawStatusCode() != 400) {
+            return false;
+        }
+        try {
+            JsonNode body = objectMapper.readTree(error.getResponseBodyAsString());
+            return body != null && "tool_use_failed".equals(
+                    body.path("error").path("code").asText()
+            );
+        } catch (JsonProcessingException e) {
+            return false;
+        }
+    }
+
     // Build request body
     private Map<String, Object> createRequestBody(
-            List<Map<String, Object>> history) {
+            List<Map<String, Object>> history, boolean retryingToolCall) {
 
         Map<String, Object> body = new LinkedHashMap<>();
 
-        body.put("model", "openai/gpt-oss-120b");
+        body.put("model", "openai/gpt-oss-20b");
         body.put("reasoning_effort", "low");
-        body.put("temperature", 0.2);
+        body.put("temperature", retryingToolCall ? 0.0 : 0.2);
 
-        body.put("messages", history);
+        body.put("messages", retryingToolCall ? withToolRetryGuidance(history) : history);
 
         body.put("tools", getToolDefinitions());
 
@@ -163,6 +195,21 @@ public class GroqService {
         body.put("parallel_tool_calls", false);
 
         return body;
+    }
+
+    private List<Map<String, Object>> withToolRetryGuidance(List<Map<String, Object>> history) {
+        List<Map<String, Object>> messages = new ArrayList<>(history);
+        Map<String, Object> instruction = new LinkedHashMap<>();
+        instruction.put("role", "system");
+        if (!messages.isEmpty() && "system".equals(messages.get(0).get("role"))) {
+            instruction.putAll(messages.get(0));
+            instruction.put("content", instruction.get("content") + "\n\n" + TOOL_GUIDANCE);
+            messages.set(0, instruction);
+        } else {
+            instruction.put("content", TOOL_GUIDANCE);
+            messages.add(0, instruction);
+        }
+        return messages;
     }
 
     // Define available tools
@@ -234,13 +281,13 @@ public class GroqService {
 
         Map<String, Object> schemaFunction = new LinkedHashMap<>();
         schemaFunction.put("name", "get_sakila_schema");
-        schemaFunction.put("description", "Get exact column definitions and keys for selected Sakila tables before writing SQL. Request all relevant tables together.");
+        schemaFunction.put("description", "Get definitions for selected Sakila tables or views before writing SQL. Request all relevant names together.");
         Map<String, Object> schemaParameters = new LinkedHashMap<>();
         schemaParameters.put("type", "object");
         Map<String, Object> schemaProperties = new LinkedHashMap<>();
         Map<String, Object> tables = new LinkedHashMap<>();
         tables.put("type", "array");
-        tables.put("description", "Sakila table names to inspect");
+        tables.put("description", "Sakila table or view names to inspect");
         Map<String, Object> tableItem = new LinkedHashMap<>();
         tableItem.put("type", "string");
         tables.put("items", tableItem);

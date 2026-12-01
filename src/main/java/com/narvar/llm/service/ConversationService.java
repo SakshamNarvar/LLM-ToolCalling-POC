@@ -1,4 +1,4 @@
-package com.narvar.service;
+package com.narvar.llm.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -18,12 +18,18 @@ public class ConversationService {
 
     private final String systemPrompt;
 
-    public ConversationService(@Value("${chatbot.system-prompt.location}") Resource promptResource) throws IOException {
-        try (InputStream input = promptResource.getInputStream()) {
-            systemPrompt = StreamUtils.copyToString(input, StandardCharsets.UTF_8).trim();
-        }
-        if (systemPrompt.isEmpty()) {
-            throw new IllegalStateException("System prompt file is empty: " + promptResource);
+    public ConversationService(@Value("${chatbot.system-prompt.location}") Resource promptResource,
+                               @Value("${chatbot.business-knowledge.location}") Resource businessResource) throws IOException {
+        systemPrompt = readRequired(promptResource) + "\n\nBusiness knowledge:\n" + readRequired(businessResource);
+    }
+
+    private static String readRequired(Resource resource) throws IOException {
+        try (InputStream input = resource.getInputStream()) {
+            String content = StreamUtils.copyToString(input, StandardCharsets.UTF_8).trim();
+            if (content.isEmpty()) {
+                throw new IllegalStateException("Prompt file is empty: " + resource);
+            }
+            return content;
         }
     }
 

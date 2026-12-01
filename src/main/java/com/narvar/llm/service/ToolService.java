@@ -1,4 +1,4 @@
-package com.narvar.service;
+package com.narvar.llm.service;
 
 import java.math.BigDecimal;
 import java.math.MathContext;

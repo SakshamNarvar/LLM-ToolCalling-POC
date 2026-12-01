@@ -1,6 +1,7 @@
 groq.api.key={GROQ_API_KEY}
 server.port=8080
 chatbot.system-prompt.location=file:./prompts/system-prompt.txt
+chatbot.business-knowledge.location=file:./prompts/business-knowledge.txt
 chatbot.cors.allowed-origins=http://localhost:3000,http://localhost:5173,{ANY_OTHER_IP_FOR_FRONTEND}
 chatbot.audit.log-file=logs/groq-audit.log
 
