@@ -1,0 +1,38 @@
+text,intent
+What is the movie Academy Dinosaur about?,film_search
+How long is Academy Dinosaur?,film_search
+What is the length of movie Academy Dinosaur?,film_search
+What is the runtime of Ace Goldfinger?,film_search
+How many minutes does the film African Egg run?,film_search
+Tell me the length of Adaptation Holes.,film_search
+Movie runtime please.,film_search
+What is the running time of a film?,film_search
+Find films in the Documentary category.,film_search
+Which films feature Penelope Guiness?,film_search
+Show me comedies rated PG.,film_search
+How long is the film Ace Goldfinger?,film_search
+What is the rental price for Adaptation Holes?,film_search
+List action movies under 90 minutes.,film_search
+Who is in the cast of African Egg?,film_search
+Which films are rated NC-17?,film_search
+Find movie titles that contain the word Dinosaur.,film_search
+What movies has customer 42 rented?,rental_history
+Show my past rentals for customer 15.,rental_history
+When did customer 7 last rent a movie?,rental_history
+Has rental 123 been returned?,rental_history
+Which rentals for customer 9 are still out?,rental_history
+Show the return date for rental 456.,rental_history
+How many rentals did customer 21 make in July 2005?,rental_history
+List the last five rentals for customer 3.,rental_history
+Which movies did customer 12 return in August 2005?,rental_history
+When was rental 789 checked out?,rental_history
+What are the total sales for store 1?,store_sales
+Which store earned the most revenue?,store_sales
+Compare the rental revenue of store 1 and store 2.,store_sales
+Show total payment amounts grouped by store.,store_sales
+How much did store 2 earn in July 2005?,store_sales
+Rank stores by sales revenue.,store_sales
+What were the monthly sales totals for store 1 in 2005?,store_sales
+Which store collected the least revenue?,store_sales
+Give me the average payment amount for each store.,store_sales
+How many payments contributed to store 2's sales?,store_sales
