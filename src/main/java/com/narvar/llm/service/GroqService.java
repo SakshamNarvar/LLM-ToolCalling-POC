@@ -43,7 +43,7 @@ public class GroqService {
                     + "Use query_sakila with its sql argument to run a Sakila SELECT.";
 
     // Main method
-    public String askGroq(List<Map<String, Object>> conversationHistory) {
+    public String askGroq(String conversationId, List<Map<String, Object>> conversationHistory) {
 
         try {
             boolean retriedToolCall = false;
@@ -118,11 +118,19 @@ public class GroqService {
 
                 if ("tool_calls".equals(finishReason) || (toolCalls != null && !toolCalls.isEmpty())) {
 
-                    handleToolCalls(
+                    String promptPreview = handleToolCalls(
+                            conversationId,
                             conversationHistory,
                             assistantMessage,
                             toolCalls
                     );
+                    if (promptPreview != null) {
+                        Map<String, Object> previewMessage = new LinkedHashMap<>();
+                        previewMessage.put("role", "assistant");
+                        previewMessage.put("content", promptPreview);
+                        conversationHistory.add(previewMessage);
+                        return promptPreview;
+                    }
 
                     // Call Groq again with tool results
                     continue;
@@ -348,6 +356,20 @@ public class GroqService {
 
         tools.add(createFunctionTool(dateFunction));
 
+        Map<String, Object> correction = new LinkedHashMap<>();
+        correction.put("name", "modify_system_prompt");
+        correction.put("description", "Propose replacement answer-style instructions for prompts/self-correction.txt. "
+                + "Call only when the user explicitly requests a lasting change to answer style. "
+                + "The application shows the exact proposal and requires the user's approval before saving.");
+        Map<String, Object> correctionParameters = new LinkedHashMap<>();
+        correctionParameters.put("type", "object");
+        correctionParameters.put("properties", Collections.singletonMap("style",
+                Collections.singletonMap("type", "string")));
+        correctionParameters.put("required", Collections.singletonList("style"));
+        correctionParameters.put("additionalProperties", false);
+        correction.put("parameters", correctionParameters);
+        tools.add(createFunctionTool(correction));
+
         return tools;
     }
 
@@ -364,7 +386,8 @@ public class GroqService {
     }
 
     // Execute tool calls returned by Groq
-    private void handleToolCalls(
+    private String handleToolCalls(
+            String conversationId,
             List<Map<String, Object>> history,
             Map assistantMessage,
             List toolCalls) throws Exception {
@@ -374,6 +397,7 @@ public class GroqService {
                 createAssistantHistoryMessage(assistantMessage)
         );
 
+        String promptPreview = null;
         for (Object item : toolCalls) {
 
             Map toolCall = (Map) item;
@@ -418,8 +442,12 @@ public class GroqService {
             String toolResult =
                     toolService.executeTool(
                             functionName,
-                            arguments
+                            arguments,
+                            conversationId
                     );
+            if ("modify_system_prompt".equals(functionName)) {
+                promptPreview = toolResult;
+            }
 
             System.out.println(
                     "Tool executed: " + functionName
@@ -440,6 +468,7 @@ public class GroqService {
 
             history.add(toolMessage);
         }
+        return promptPreview;
     }
 
     // Preserve the assistant message structure needed by Groq

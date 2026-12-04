@@ -8,20 +8,29 @@ import org.tribuo.impl.ArrayExample;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class IntentFeatures {
-    public static final String FILM_SEARCH = "film_search";
-    private static final Pattern WORD = Pattern.compile("\\p{L}+");
+    private static final Pattern SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
 
     private IntentFeatures() {}
 
+    public static String normalize(String text) {
+        return " " + SEPARATORS.matcher(text.toLowerCase(Locale.ROOT)).replaceAll(" ").trim() + " ";
+    }
+
     public static Example<Label> example(String text, Label label) {
-        Matcher words = WORD.matcher(text.toLowerCase(Locale.ROOT));
         Map<String, Double> counts = new LinkedHashMap<>();
-        while (words.find()) {
-            counts.merge(words.group(), 1.0, Double::sum);
+        String previous = null;
+        for (String word : normalize(text).trim().split(" +")) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            counts.merge(word, 1.0, Double::sum);
+            if (previous != null) {
+                counts.merge(previous + " " + word, 1.0, Double::sum);
+            }
+            previous = word;
         }
         Example<Label> example = new ArrayExample<>(label);
         counts.forEach((word, count) -> example.add(new Feature(word, count)));

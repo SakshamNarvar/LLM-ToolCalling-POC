@@ -46,7 +46,7 @@ public class NlpController {
             Map<String, String> response = new LinkedHashMap<>();
             response.put("conversationId", conversationId);
             if (answer == null) {
-                response.put("answer", "Train the NLP models with POST /api/nlp/train.");
+                response.put("answer", "Train the NLP model with POST /api/nlp/train.");
                 return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
             }
             response.put("answer", answer);

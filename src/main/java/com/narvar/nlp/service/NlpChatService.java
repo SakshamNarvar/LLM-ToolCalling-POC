@@ -1,6 +1,7 @@
 package com.narvar.nlp.service;
 
 import com.narvar.nlp.feature.IntentFeatures;
+import com.narvar.nlp.model.FilmIntent;
 import com.narvar.nlp.training.TrainIntentModel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,75 +14,74 @@ import org.tribuo.classification.LabelFactory;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 @Slf4j
 @Service
 public final class NlpChatService {
     private static final double MIN_SCORE = 0.70;
-    private static final Pattern SEPARATORS = Pattern.compile("[^\\p{L}\\p{N}]+");
-    private static final String RUNTIME_HINT = "I can look up a film's runtime. Try: How long is Academy Dinosaur?";
+    private static final String FILM_HINT = "I can look up a Sakila film's description, runtime, rental rate, or rating.";
 
     private final JdbcTemplate jdbc;
-    private Map<String, Model<Label>> models = Collections.emptyMap();
+    private Model<Label> model;
     private List<FilmTitle> titleCatalog;
 
     public NlpChatService(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
         try {
-            models = TrainIntentModel.loadSavedModels();
+            model = TrainIntentModel.loadSavedModel();
         } catch (IOException | IllegalArgumentException e) {
-            log.info("NLP models are unavailable. Use POST /api/nlp/train. {}", e.getMessage());
+            log.info("NLP model is unavailable. Use POST /api/nlp/train. {}", e.getMessage());
         }
     }
 
     public synchronized void train() throws IOException {
-        models = TrainIntentModel.trainAndSave();
+        model = TrainIntentModel.trainAndSave();
     }
 
     public synchronized String chat(String text) {
-        if (models.isEmpty()) {
+        if (model == null) {
             return null;
         }
-        String topic = predict(models.get(TrainIntentModel.TOPIC_MODEL), text);
-        if (!IntentFeatures.FILM_SEARCH.equals(topic)) {
-            return RUNTIME_HINT;
-        }
-        String field = predict(models.get(TrainIntentModel.FILM_FIELD_MODEL), text);
-        if (!"length".equals(field)) {
-            return RUNTIME_HINT;
-        }
 
-        List<FilmTitle> matches = findTitles(text);
+        String normalizedText = IntentFeatures.normalize(text);
+        List<FilmTitle> matches = findTitles(normalizedText);
+        String intentText = normalizedText;
+        for (FilmTitle film : matches) {
+            intentText = intentText.replace(film.normalized, " ");
+        }
+        FilmIntent intent = predict(model, intentText);
+        if (intent == FilmIntent.UNSUPPORTED) {
+            return FILM_HINT;
+        }
         if (matches.isEmpty()) {
-            return "I couldn't match a Sakila film title. Include the full title in your runtime question.";
+            return "I couldn't match a Sakila film title. Include the full title in your question.";
         }
         if (matches.size() > 1) {
-            return "I found more than one film title. Ask for the runtime of one film at a time.";
+            return "I found more than one matching film. Ask about one film at a time.";
         }
 
         FilmTitle film = matches.get(0);
-        return jdbc.query("SELECT length FROM sakila.film WHERE film_id = ?",
+        // The column is restricted to the four constants in FilmIntent.
+        return jdbc.query("SELECT " + intent.column() + " AS film_value FROM sakila.film WHERE film_id = ?",
                 statement -> statement.setInt(1, film.id),
                 rows -> {
                     if (!rows.next()) {
                         titleCatalog = null;
                         return "I couldn't find " + film.title + " in Sakila.";
                     }
-                    int minutes = rows.getInt("length");
-                    return rows.wasNull() ? "Sakila has no runtime recorded for " + film.title + "."
-                            : film.title + " runs for " + minutes + " minutes.";
+                    String value = rows.getString("film_value");
+                    if (value == null || value.trim().isEmpty()) {
+                        return "Sakila has no " + intent.column().replace('_', ' ') + " recorded for " + film.title + ".";
+                    }
+                    return formatAnswer(film.title, intent, value);
                 });
     }
 
-    private static String predict(Model<Label> model, String text) {
+    private static FilmIntent predict(Model<Label> model, String text) {
         Example<Label> example = IntentFeatures.example(text, new LabelFactory().getUnknownOutput());
         int known = 0;
         for (Feature feature : example) {
@@ -90,19 +90,34 @@ public final class NlpChatService {
             }
         }
         if (known < 2) {
-            return null;
+            return FilmIntent.UNSUPPORTED;
         }
         Label result = model.predict(example).getOutput();
-        return result.getScore() >= MIN_SCORE ? result.getLabel() : null;
+        return result.getScore() >= MIN_SCORE ? FilmIntent.fromLabel(result.getLabel()) : FilmIntent.UNSUPPORTED;
     }
 
-    private List<FilmTitle> findTitles(String text) {
+    private static String formatAnswer(String title, FilmIntent intent, String value) {
+        switch (intent) {
+            case FILM_DESCRIPTION:
+                return title + ": " + value;
+            case FILM_LENGTH:
+                return title + " runs for " + value + " minutes.";
+            case RENTAL_RATE:
+                return "The rental rate for " + title + " is " + value + ".";
+            case FILM_RATING:
+                return title + " is rated " + value + ".";
+            default:
+                throw new IllegalArgumentException("Unsupported film intent: " + intent);
+        }
+    }
+
+    private List<FilmTitle> findTitles(String normalizedText) {
         if (titleCatalog == null) {
             titleCatalog = jdbc.query("SELECT film_id, title FROM sakila.film",
                     (row, index) -> new FilmTitle(row.getInt("film_id"), row.getString("title")));
             titleCatalog.sort(Comparator.comparingInt((FilmTitle film) -> film.normalized.length()).reversed());
         }
-        String remaining = normalize(text);
+        String remaining = normalizedText;
         List<FilmTitle> matches = new ArrayList<>();
         Set<String> matchedNames = new HashSet<>();
         for (FilmTitle film : titleCatalog) {
@@ -118,10 +133,6 @@ public final class NlpChatService {
         return matches;
     }
 
-    private static String normalize(String text) {
-        return " " + SEPARATORS.matcher(text.toLowerCase(Locale.ROOT)).replaceAll(" ").trim() + " ";
-    }
-
     private static final class FilmTitle {
         private final int id;
         private final String title;
@@ -130,7 +141,7 @@ public final class NlpChatService {
         private FilmTitle(int id, String title) {
             this.id = id;
             this.title = title;
-            this.normalized = normalize(title);
+            this.normalized = IntentFeatures.normalize(title);
         }
     }
 }

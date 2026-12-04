@@ -1,11 +1,12 @@
 package com.narvar.nlp.training;
 
 import com.narvar.nlp.feature.IntentFeatures;
+import com.narvar.nlp.model.FilmIntent;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.ClassPathResource;
 import org.tribuo.Example;
 import org.tribuo.Model;
 import org.tribuo.MutableDataset;
@@ -27,67 +28,34 @@ import java.nio.file.StandardCopyOption;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 public final class TrainIntentModel {
-    public static final String TOPIC_MODEL = "intents";
-    public static final String FILM_FIELD_MODEL = "film/requested-field";
-    private static final String TRAINING_ROOT = "nlp/training/";
-    private static final Path MODEL_ROOT = Paths.get("target", "nlp", "training");
+    private static final String TRAINING_FILE = "nlp/training/intents.csv";
+    private static final Path MODEL_PATH = Paths.get("target", "nlp", "training", "intents.pb");
 
     public static void main(String[] args) throws IOException {
         trainAndSave();
     }
 
-    public static Map<String, Model<Label>> trainAndSave() throws IOException {
-        Map<String, Model<Label>> models = new LinkedHashMap<>();
-        for (Map.Entry<String, Resource> entry : trainingFiles().entrySet()) {
-            models.put(entry.getKey(), train(entry.getValue()));
-        }
-        for (Map.Entry<String, Model<Label>> entry : models.entrySet()) {
-            save(entry.getValue(), modelPath(entry.getKey()));
-        }
-        return models;
+    public static Model<Label> trainAndSave() throws IOException {
+        Model<Label> model = train(new ClassPathResource(TRAINING_FILE));
+        save(model, MODEL_PATH);
+        return model;
     }
 
-    public static Map<String, Model<Label>> loadSavedModels() throws IOException {
-        Map<String, Model<Label>> models = new LinkedHashMap<>();
-        for (String id : trainingFiles().keySet()) {
-            Path path = modelPath(id);
-            if (!Files.isRegularFile(path)) {
-                throw new IOException("Model file missing: " + path);
-            }
-            models.put(id, Model.deserializeFromFile(path).castModel(Label.class));
+    public static Model<Label> loadSavedModel() throws IOException {
+        if (!Files.isRegularFile(MODEL_PATH)) {
+            throw new IOException("Model file missing: " + MODEL_PATH);
         }
-        return models;
-    }
-
-    private static Map<String, Resource> trainingFiles() throws IOException {
-        Map<String, Resource> files = new TreeMap<>();
-        Resource[] resources = new PathMatchingResourcePatternResolver()
-                .getResources("classpath*:" + TRAINING_ROOT + "**/*.csv");
-        for (Resource resource : resources) {
-            String path = resource.getURL().getPath();
-            int start = path.lastIndexOf("/" + TRAINING_ROOT);
-            if (start < 0) {
-                throw new IOException("Cannot resolve training resource: " + resource);
-            }
-            String id = path.substring(start + 1 + TRAINING_ROOT.length(), path.length() - ".csv".length());
-            if (!id.matches("[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*") || files.put(id, resource) != null) {
-                throw new IOException("Invalid or duplicate training model name: " + id);
-            }
+        Model<Label> model = Model.deserializeFromFile(MODEL_PATH).castModel(Label.class);
+        Set<String> savedLabels = model.getOutputIDInfo().getDomain().stream()
+                .map(Label::getLabel).collect(Collectors.toSet());
+        if (!savedLabels.equals(FilmIntent.labels())) {
+            throw new IOException("Saved model uses old intent labels. Retrain with the current CSV.");
         }
-        if (!files.containsKey(TOPIC_MODEL) || !files.containsKey(FILM_FIELD_MODEL)) {
-            throw new IOException("Missing topic or film field training CSV in " + TRAINING_ROOT);
-        }
-        return files;
-    }
-
-    private static Path modelPath(String id) {
-        return MODEL_ROOT.resolve(id + ".pb");
+        return model;
     }
 
     private static Model<Label> train(Resource csv) throws IOException {
@@ -95,28 +63,40 @@ public final class TrainIntentModel {
         MutableDataset<Label> dataset = new MutableDataset<>(
                 new SimpleDataSourceProvenance(csv.getDescription(), OffsetDateTime.now(), factory), factory);
         Set<String> seen = new HashSet<>();
+        Set<String> expectedLabels = FilmIntent.labels();
         CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).build();
         try (Reader reader = new InputStreamReader(csv.getInputStream(), StandardCharsets.UTF_8);
              CSVParser parser = format.parse(reader)) {
-            if (!parser.getHeaderNames().equals(Arrays.asList("text", "intent"))
-                    && !parser.getHeaderNames().equals(Arrays.asList("text", "field"))) {
-                throw new IOException("Expected text,intent or text,field header in " + csv);
+            if (!parser.getHeaderNames().equals(Arrays.asList("text", "intent", "film_title"))) {
+                throw new IOException("Expected text,intent,film_title header in " + csv);
             }
             for (CSVRecord record : parser) {
                 if (!record.isConsistent()) {
-                    throw new IOException("Expected two columns in " + csv + " at record " + record.getRecordNumber());
+                    throw new IOException("Expected three columns in " + csv + " at record " + record.getRecordNumber());
                 }
-                String label = record.get(1).trim();
-                Example<Label> example = IntentFeatures.example(record.get("text"), new Label(label));
-                if (label.isEmpty() || example.size() == 0) {
+                String label = record.get("intent").trim();
+                String title = record.get("film_title").trim();
+                String text = IntentFeatures.normalize(record.get("text"));
+                if (!expectedLabels.contains(label) || (title.isEmpty() && !FilmIntent.UNSUPPORTED.label().equals(label))) {
                     throw new IOException("Invalid training example in " + csv + " at record " + record.getRecordNumber());
+                }
+                if (!title.isEmpty()) {
+                    String normalizedTitle = IntentFeatures.normalize(title);
+                    if (normalizedTitle.trim().isEmpty() || !text.contains(normalizedTitle)) {
+                        throw new IOException("Annotated title is absent from the text at record " + record.getRecordNumber());
+                    }
+                    text = text.replace(normalizedTitle, " ");
+                }
+                Example<Label> example = IntentFeatures.example(text, new Label(label));
+                if (example.size() == 0) {
+                    throw new IOException("Training example has no intent words at record " + record.getRecordNumber());
                 }
                 dataset.add(example);
                 seen.add(label);
             }
         }
-        if (seen.size() < 2) {
-            throw new IOException("At least two labels are required in " + csv);
+        if (!seen.equals(expectedLabels)) {
+            throw new IOException("The training CSV must include all five film intent labels.");
         }
         LinearSGDTrainer trainer = new LinearSGDTrainer(new LogMulticlass(), new AdaGrad(0.5), 30, 42L);
         return trainer.train(dataset);

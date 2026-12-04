@@ -1,38 +1,79 @@
-text,intent
-What is the movie Academy Dinosaur about?,film_search
-How long is Academy Dinosaur?,film_search
-What is the length of movie Academy Dinosaur?,film_search
-What is the runtime of Ace Goldfinger?,film_search
-How many minutes does the film African Egg run?,film_search
-Tell me the length of Adaptation Holes.,film_search
-Movie runtime please.,film_search
-What is the running time of a film?,film_search
-Find films in the Documentary category.,film_search
-Which films feature Penelope Guiness?,film_search
-Show me comedies rated PG.,film_search
-How long is the film Ace Goldfinger?,film_search
-What is the rental price for Adaptation Holes?,film_search
-List action movies under 90 minutes.,film_search
-Who is in the cast of African Egg?,film_search
-Which films are rated NC-17?,film_search
-Find movie titles that contain the word Dinosaur.,film_search
-What movies has customer 42 rented?,rental_history
-Show my past rentals for customer 15.,rental_history
-When did customer 7 last rent a movie?,rental_history
-Has rental 123 been returned?,rental_history
-Which rentals for customer 9 are still out?,rental_history
-Show the return date for rental 456.,rental_history
-How many rentals did customer 21 make in July 2005?,rental_history
-List the last five rentals for customer 3.,rental_history
-Which movies did customer 12 return in August 2005?,rental_history
-When was rental 789 checked out?,rental_history
-What are the total sales for store 1?,store_sales
-Which store earned the most revenue?,store_sales
-Compare the rental revenue of store 1 and store 2.,store_sales
-Show total payment amounts grouped by store.,store_sales
-How much did store 2 earn in July 2005?,store_sales
-Rank stores by sales revenue.,store_sales
-What were the monthly sales totals for store 1 in 2005?,store_sales
-Which store collected the least revenue?,store_sales
-Give me the average payment amount for each store.,store_sales
-How many payments contributed to store 2's sales?,store_sales
+text,intent,film_title
+What is Academy Dinosaur about?,film_description,Academy Dinosaur
+Tell me the plot of Ace Goldfinger.,film_description,Ace Goldfinger
+Give me a synopsis of Adaptation Holes.,film_description,Adaptation Holes
+Describe the movie African Egg.,film_description,African Egg
+What happens in Agent Truman?,film_description,Agent Truman
+Can I get a summary of Airplane Sierra?,film_description,Airplane Sierra
+What is the story behind Airport Pollock?,film_description,Airport Pollock
+Show me the description for Alabama Devil.,film_description,Alabama Devil
+What is the premise of Aladdin Calendar?,film_description,Aladdin Calendar
+What is Anaconda Confessions about?,film_description,Anaconda Confessions
+Summarize the storyline of American Circus.,film_description,American Circus
+Give me an overview of Anger Hawaii.,film_description,Anger Hawaii
+What is the film Alien Center about?,film_description,Alien Center
+Could you give a brief plot summary for Amadeus Holy?,film_description,Amadeus Holy
+How long is Academy Dinosaur?,film_length,Academy Dinosaur
+What is the runtime of Ace Goldfinger?,film_length,Ace Goldfinger
+How many minutes does African Egg run?,film_length,African Egg
+Tell me the length of Adaptation Holes.,film_length,Adaptation Holes
+How much time does it take to watch Agent Truman?,film_length,Agent Truman
+What is the running time of Airplane Sierra?,film_length,Airplane Sierra
+How long does Airport Pollock last?,film_length,Airport Pollock
+Alabama Devil runtime please.,film_length,Alabama Devil
+What is the duration of Aladdin Calendar?,film_length,Aladdin Calendar
+Give me the runtime of Anaconda Confessions in minutes.,film_length,Anaconda Confessions
+How many minutes long is American Circus?,film_length,American Circus
+What is the total screen time of Anger Hawaii?,film_length,Anger Hawaii
+What is the film length of Alien Center?,film_length,Alien Center
+Can you tell me the movie duration of Amadeus Holy?,film_length,Amadeus Holy
+How much does it cost to rent Academy Dinosaur?,rental_rate,Academy Dinosaur
+What is the rental rate for Ace Goldfinger?,rental_rate,Ace Goldfinger
+How much would I pay to rent African Egg?,rental_rate,African Egg
+Show me the rental price for Adaptation Holes.,rental_rate,Adaptation Holes
+What is the rental fee for Agent Truman?,rental_rate,Agent Truman
+How much is Airplane Sierra to rent?,rental_rate,Airplane Sierra
+Tell me the price of renting Airport Pollock.,rental_rate,Airport Pollock
+What does Sakila charge to rent Alabama Devil?,rental_rate,Alabama Devil
+How much do you charge for an Aladdin Calendar rental?,rental_rate,Aladdin Calendar
+What is the listed rental price of Anaconda Confessions?,rental_rate,Anaconda Confessions
+How much money do I need to rent American Circus?,rental_rate,American Circus
+Anger Hawaii rental cost please.,rental_rate,Anger Hawaii
+What is the cost of renting Alien Center?,rental_rate,Alien Center
+Can you quote the rental rate of Amadeus Holy?,rental_rate,Amadeus Holy
+What is Academy Dinosaur rated?,film_rating,Academy Dinosaur
+What is the film rating for Ace Goldfinger?,film_rating,Ace Goldfinger
+Is African Egg rated PG?,film_rating,African Egg
+Tell me the age rating of Adaptation Holes.,film_rating,Adaptation Holes
+Is Agent Truman rated R or PG-13?,film_rating,Agent Truman
+What content rating does Airplane Sierra have?,film_rating,Airplane Sierra
+Can you check the rating of Airport Pollock?,film_rating,Airport Pollock
+Which age classification applies to Alabama Devil?,film_rating,Alabama Devil
+What is the MPAA rating of Aladdin Calendar?,film_rating,Aladdin Calendar
+Is Anaconda Confessions rated G?,film_rating,Anaconda Confessions
+Give me the parental rating for American Circus.,film_rating,American Circus
+Anger Hawaii film rating please.,film_rating,Anger Hawaii
+What rating did Alien Center receive?,film_rating,Alien Center
+What is the maturity rating for Amadeus Holy?,film_rating,Amadeus Holy
+When was Academy Dinosaur released?,unsupported,
+Who stars in Ace Goldfinger?,unsupported,
+What language is African Egg in?,unsupported,
+How long can I rent Adaptation Holes?,unsupported,
+How many days can I keep Agent Truman?,unsupported,
+What is the replacement cost of Airplane Sierra?,unsupported,
+How much does it cost to buy Airport Pollock?,unsupported,
+How much is the late fee for Alabama Devil?,unsupported,
+What category is Aladdin Calendar in?,unsupported,
+What is the IMDb score for Anaconda Confessions?,unsupported,
+Show me user reviews of American Circus.,unsupported,
+Is Anger Hawaii available at store one?,unsupported,
+What special features are on Alien Center?,unsupported,
+Who directed Amadeus Holy?,unsupported,
+List all movies rated PG.,unsupported,
+Find films shorter than ninety minutes.,unsupported,
+Show me the rental history for customer 42.,unsupported,
+How much revenue did each store earn?,unsupported,
+How many copies are available?,unsupported,
+What time do you close?,unsupported,
+Hello how are you?,unsupported,
+Tell me a joke.,unsupported,

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sakila Chat</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./chat.js" defer></script>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar" aria-label="Chat controls">
+        <div class="brand"><span class="brand-icon" aria-hidden="true">S</span> Sakila Chat</div>
+        <button type="button" class="new-chat" id="new-chat"><span aria-hidden="true">+</span> New chat</button>
+
+        <div class="mode-group" role="group" aria-label="Chat mode">
+            <span class="section-label" aria-hidden="true">Mode</span>
+            <button type="button" class="mode" data-mode="groq" aria-pressed="true">
+                <span class="mode-dot" aria-hidden="true"></span><span><strong>Groq</strong><small>Database and general questions</small></span>
+            </button>
+            <button type="button" class="mode" data-mode="tribuo" aria-pressed="false">
+                <span class="mode-dot" aria-hidden="true"></span><span><strong>Tribuo</strong><small>Film runtimes</small></span>
+            </button>
+        </div>
+        <button type="button" class="train" id="train" hidden>Train Tribuo models</button>
+    </aside>
+
+    <main class="workspace">
+        <header class="topbar"><span class="mode-badge" id="mode-badge">Groq</span></header>
+        <div class="chat-scroll" id="chat-scroll">
+            <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+                <span class="welcome-mark" aria-hidden="true">S</span>
+                <h1 id="welcome-title">What would you like to know?</h1>
+                <p id="welcome-description"></p>
+                <div class="examples" id="examples"></div>
+            </section>
+            <section class="transcript" id="transcript" role="log" aria-label="Chat messages" aria-live="polite"></section>
+        </div>
+
+        <div class="composer">
+            <p class="status" id="status" role="status"></p>
+            <form id="chat-form">
+                <label class="visually-hidden" for="question">Message</label>
+                <input id="question" name="question" type="text" autocomplete="off" placeholder="Ask a question…" required>
+                <button type="submit" id="send">Send <span aria-hidden="true">↑</span></button>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

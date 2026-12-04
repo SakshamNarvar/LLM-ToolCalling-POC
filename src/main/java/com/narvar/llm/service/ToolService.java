@@ -25,14 +25,17 @@ public class ToolService {
     private final JdbcTemplate jdbcTemplate;
     private final GroqAuditLogger auditLogger;
     private final SakilaSchemaService schemaService;
+    private final SelfCorrectionService selfCorrection;
 
-    public ToolService(JdbcTemplate jdbcTemplate, GroqAuditLogger auditLogger, SakilaSchemaService schemaService) {
+    public ToolService(JdbcTemplate jdbcTemplate, GroqAuditLogger auditLogger, SakilaSchemaService schemaService,
+                       SelfCorrectionService selfCorrection) {
         this.jdbcTemplate = jdbcTemplate;
         this.auditLogger = auditLogger;
         this.schemaService = schemaService;
+        this.selfCorrection = selfCorrection;
     }
 
-    public String executeTool(String toolName, Map<String, Object> arguments) {
+    public String executeTool(String toolName, Map<String, Object> arguments, String conversationId) {
 
         try {
             switch (toolName) {
@@ -48,6 +51,9 @@ public class ToolService {
 
                 case "get_sakila_schema":
                     return schemaService.getSchemas(arguments.get("tables"));
+
+                case "modify_system_prompt":
+                    return selfCorrection.propose(conversationId, arguments.get("style"));
 
                 default:
                     return "Error: Unknown tool: " + toolName;

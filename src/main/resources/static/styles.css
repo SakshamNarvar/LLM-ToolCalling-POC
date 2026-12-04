@@ -1,0 +1,165 @@
+:root {
+    color-scheme: light;
+    --page: #fbf8f2;
+    --ink: #2b2520;
+    --muted: #665d52;
+    --border: #e5ddd0;
+    --accent: #a83c29;
+    --sidebar: #f1ebe0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; color: var(--ink); background: var(--page); }
+button, input { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:disabled { cursor: wait; opacity: .65; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.app {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    min-height: 100vh;
+    height: 100dvh;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    background: var(--sidebar);
+    padding: 1.5rem 1.1rem;
+    border-right: 1px solid var(--border);
+}
+
+.brand { display: flex; align-items: center; gap: .7rem; font-weight: 700; letter-spacing: -.03em; }
+.brand-icon, .welcome-mark {
+    display: inline-grid;
+    place-items: center;
+    background: var(--accent);
+    color: #fff8ed;
+    font-family: Georgia, serif;
+    font-style: italic;
+}
+.brand-icon { width: 2rem; height: 2rem; border-radius: .6rem; font-size: 1.35rem; }
+.new-chat, .train {
+    text-align: left;
+    border: 1px solid var(--border);
+    background: var(--page);
+    border-radius: .75rem;
+    min-height: 2.7rem;
+    padding: .55rem .75rem;
+    font-size: .9rem;
+}
+.new-chat span { margin-right: .3rem; font-size: 1.1rem; }
+.new-chat:hover, .train:hover, .example:hover { border-color: var(--accent); }
+.mode-group { display: grid; gap: .35rem; }
+.section-label { color: var(--muted); font-size: .75rem; padding: 0 .6rem .35rem; }
+.mode {
+    text-align: left;
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    padding: .65rem;
+    border: 1px solid transparent;
+    border-radius: .75rem;
+    background: transparent;
+}
+.mode:hover, .mode[aria-pressed="true"] { background: var(--page); border-color: var(--border); }
+.mode strong, .mode small { display: block; }
+.mode strong { font-size: .9rem; }
+.mode small { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+.mode-dot { width: .5rem; height: .5rem; border: 1px solid var(--muted); border-radius: 50%; margin-top: .36rem; flex: none; }
+.mode[aria-pressed="true"] .mode-dot { background: var(--accent); border-color: var(--accent); }
+.train { margin-top: auto; }
+
+.workspace { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.topbar { padding: 1.2rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--border); }
+.mode-badge { color: var(--muted); font-size: .85rem; }
+.chat-scroll { overflow: auto; padding-inline: clamp(1rem, 4vw, 2.5rem); }
+.welcome {
+    max-width: 38rem;
+    margin: 0 auto;
+    padding: clamp(2.8rem, 14vh, 8rem) 0 2rem;
+    text-align: center;
+}
+.welcome-mark { width: 3.4rem; height: 3.4rem; border-radius: 1rem; font-size: 2.4rem; }
+h1 {
+    font: 400 clamp(2.35rem, 5.4vw, 4.3rem)/1.04 Georgia, serif;
+    letter-spacing: -.055em;
+    margin: 1.2rem 0 .8rem;
+}
+.welcome p { margin: 0 auto; color: var(--muted); max-width: 26rem; line-height: 1.6; }
+.examples { display: flex; justify-content: center; flex-wrap: wrap; gap: .55rem; margin-top: 1.65rem; }
+.example {
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: transparent;
+    padding: .55rem .8rem;
+    font-size: .82rem;
+    min-height: 2.5rem;
+}
+
+.transcript { max-width: 44rem; margin: 0 auto; padding: 1.5rem 0; display: grid; gap: 1.25rem; }
+.transcript:empty { padding: 0; }
+.message { max-width: min(90%, 36rem); min-width: 0; }
+.message.user { justify-self: end; }
+.message .author { display: block; margin: 0 0 .35rem .15rem; color: var(--muted); font-size: .75rem; font-weight: 600; }
+.message.user .author { text-align: right; margin-right: .15rem; }
+.message p {
+    margin: 0;
+    padding: .8rem 1rem;
+    border-radius: .9rem;
+    background: #fffdf8;
+    border: 1px solid var(--border);
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.message.user p { background: #f5e5dd; border-color: #efd9cd; }
+.message.error p { color: #8e3021; }
+.composer {
+    width: min(100%, 49rem);
+    padding: .45rem clamp(1rem, 4vw, 2.5rem) 1.4rem;
+    margin-inline: auto;
+}
+.status { margin: 0 0 .4rem .2rem; min-height: 1.2rem; color: var(--muted); font-size: .82rem; }
+#chat-form {
+    display: flex;
+    gap: .65rem;
+    align-items: center;
+    padding: .5rem;
+    background: #fffdf8;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: 0 4px 20px #3d252008;
+}
+#question { min-width: 0; width: 100%; padding: .55rem .65rem; color: var(--ink); background: transparent; border: 0; }
+#question::placeholder { color: #75695c; }
+#send {
+    border: 0;
+    border-radius: .68rem;
+    color: white;
+    background: var(--accent);
+    padding: .65rem .85rem;
+    white-space: nowrap;
+    font-size: .88rem;
+    font-weight: 600;
+}
+#send span { margin-left: .25rem; }
+#send:hover:not(:disabled) { background: #8c3021; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 680px) {
+    .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; padding: .7rem 1rem; border-right: 0; border-bottom: 1px solid var(--border); }
+    .mode-group { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column: 1 / -1; }
+    .section-label, .topbar { display: none; }
+    .workspace { grid-template-rows: minmax(0, 1fr) auto; }
+    .mode { min-height: 2.5rem; padding-block: .4rem; }
+    .mode small { display: none; }
+    .train { grid-column: 1 / -1; }
+    .welcome { padding-top: clamp(1rem, 7vh, 4rem); }
+    .composer { padding-bottom: .8rem; }
+}

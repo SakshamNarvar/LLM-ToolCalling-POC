@@ -9,18 +9,28 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ConversationService {
 
     private final Map<String, List<Map<String, Object>>>
-            conversations = new HashMap<>();
+            conversations = new ConcurrentHashMap<>();
 
-    private final String systemPrompt;
+    private final String corePrompt;
+    private final SelfCorrectionService selfCorrection;
 
     public ConversationService(@Value("${chatbot.system-prompt.location}") Resource promptResource,
-                               @Value("${chatbot.business-knowledge.location}") Resource businessResource) throws IOException {
-        systemPrompt = readRequired(promptResource) + "\n\nBusiness knowledge:\n" + readRequired(businessResource);
+                               @Value("${chatbot.business-knowledge.location}") Resource businessResource,
+                               SelfCorrectionService selfCorrection) throws IOException {
+        this.selfCorrection = selfCorrection;
+        corePrompt = readRequired(promptResource)
+                + "\n\nBusiness knowledge:\n" + readRequired(businessResource);
+    }
+
+    public void refreshSystemPrompt(List<Map<String, Object>> history) {
+        history.get(0).put("content", corePrompt + "\n\nAnswer style and self-correction:\n"
+                + selfCorrection.currentStyle());
     }
 
     private static String readRequired(Resource resource) throws IOException {
@@ -46,9 +56,8 @@ public class ConversationService {
                             new LinkedHashMap<>();
 
                     systemMessage.put("role", "system");
-                    systemMessage.put("content", systemPrompt);
-
                     messages.add(systemMessage);
+                    refreshSystemPrompt(messages);
 
                     return messages;
                 }

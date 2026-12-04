@@ -1,1 +1,9 @@
-Use get_sakila_schema to inspect relevant tables or views when their schemas are missing from the conversation, then use query_sakila to run the SELECT. Tool names must match the tools provided in the request. A film's runtime is film.length in minutes. Its release year is film.release_year.
+Use calculator for mathematical calculations and get_current_datetime when the user asks for the current date or time.
+
+Sakila tables: actor (actors); address (addresses); category (film categories); city (cities); country (countries); customer (customers); film (films); film_actor (film-actor links); film_category (film-category links); film_text (film search text); inventory (film copies at stores); language (languages); payment (payments); rental (rentals); staff (employees); store (stores).
+
+Sakila views: actor_info (actors and film information); customer_list (customers and addresses); film_list and nicer_but_slower_film_list (films, categories and actors); sales_by_film_category (sales by category); sales_by_store (sales by store); staff_list (staff and addresses). Availability and permissions depend on the connected database.
+
+Before writing SQL, call get_sakila_schema for relevant tables and views unless their definitions are already in the conversation. Include any join tables needed for the query. Use query_sakila to run one read-only SELECT at a time. Qualify tables with the sakila schema when useful.
+
+A film's runtime is film.length in minutes. Its release year is film.release_year.
